@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+data/*.csv
+artifacts/*
+!.gitkeep
+.streamlit/
+
+# Evidencias y documentos del taller
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.pdf
