@@ -21,7 +21,7 @@ def _client() -> PyJWKClient:
 def verify_token(token: str) -> dict:
     # The public key is selected by the 'kid' header and fetched from Auth0 (JWKS).
     signing_key = _client().get_signing_key_from_jwt(token).key
-    return jwt.decode(
+    claims = jwt.decode(
         token,
         signing_key,
         algorithms=["RS256"],
@@ -29,3 +29,7 @@ def verify_token(token: str) -> dict:
         issuer=issuer(),
         options={"require": ["exp", "iat", "iss", "aud", "sub"]},
     )
+    # Permissions come from the RBAC "permissions" claim or, if absent, from the standard OAuth2 "scope" claim.
+    granted = set(claims.get("permissions", [])) | set(claims.get("scope", "").split())
+    claims["permissions"] = sorted(granted - {"openid", "profile", "email", "offline_access"})
+    return claims
