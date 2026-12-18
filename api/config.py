@@ -12,7 +12,7 @@ def _list(name: str) -> set[str]:
 
 
 class Settings:
-    app_base_url = os.getenv("APP_BASE_URL", "http://localhost:8001")
+    app_base_url = os.getenv("APP_BASE_URL", "http://localhost:8000")
     session_secret = os.getenv("SESSION_SECRET", "change-me-session-secret-0123456789")
 
     # Locally issued JWTs (HS256)
