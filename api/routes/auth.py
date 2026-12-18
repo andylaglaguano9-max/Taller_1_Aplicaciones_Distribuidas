@@ -39,7 +39,7 @@ if settings.auth0_domain:
         client_id=settings.auth0_client_id,
         client_secret=settings.auth0_client_secret,
         server_metadata_url=f"https://{settings.auth0_domain}/.well-known/openid-configuration",
-        client_kwargs={"scope": "openid profile email"},
+        client_kwargs={"scope": "openid profile email read:recommendations analyze:fraud read:audit"},
     )
 
 # Server-side session store: the browser cookie only carries an opaque id.
