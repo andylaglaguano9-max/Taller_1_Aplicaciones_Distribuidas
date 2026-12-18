@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>FinGuard AI - Authentication Console</title>
+<style>
+body{font-family:system-ui,Segoe UI,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#1f2937}
+h1{margin-bottom:0} .sub{color:#6b7280;margin-top:4px}
+.card{border:1px solid #d1d5db;border-radius:10px;padding:14px;margin:14px 0}
+button,a.btn{display:inline-block;margin:4px 6px 4px 0;padding:8px 14px;border-radius:6px;border:1px solid #1d4ed8;background:#2563eb;color:#fff;text-decoration:none;cursor:pointer;font-size:14px}
+button.alt,a.alt{background:#fff;color:#1d4ed8} button.red{background:#b91c1c;border-color:#b91c1c}
+pre{background:#0f172a;color:#e2e8f0;padding:10px;border-radius:6px;overflow:auto;max-height:260px;font-size:12.5px;white-space:pre-wrap;word-break:break-all}
+img.av{width:64px;height:64px;border-radius:50%;vertical-align:middle;margin-right:12px}
+.s200{color:#15803d;font-weight:700}.s401{color:#b45309;font-weight:700}.s403{color:#b91c1c;font-weight:700}
+</style></head><body>
+<h1>FinGuard AI - Authentication Console</h1>
+<p class="sub">OAuth 2.0 / OpenID Connect (Google, GitHub, Auth0) + JWT-protected API</p>
+
+<div class="card"><h3>1. Sign in</h3>
+<a class="btn" href="/auth/google/login">Sign in with Google</a>
+<a class="btn" style="background:#111827;border-color:#111827" href="/auth/github/login">Sign in with GitHub</a>
+<a class="btn" style="background:#eb5424;border-color:#eb5424" href="/auth/auth0/login">Sign in with Auth0</a>
+<a class="btn red" href="/auth/logout">Logout</a></div>
+
+<div class="card"><h3>2. Session / profile</h3><div id="profile">Loading...</div></div>
+
+<div class="card"><h3>3. Token</h3>
+<button onclick="getLocal()">Get local JWT</button>
+<button onclick="getAuth0()" class="alt">Get Auth0 access token</button>
+<button onclick="inspect()" class="alt">Decode &amp; verify token</button>
+<pre id="token">(no token yet)</pre><pre id="inspect"></pre></div>
+
+<div class="card"><h3>4. Call protected API with the token above</h3>
+<button onclick="call('GET','/api/me')">GET /api/me</button>
+<button onclick="call('GET','/api/recommendations')">GET /api/recommendations</button>
+<button onclick="call('POST','/api/fraud/analyze',{amount:2500,hour:2,distance_km:300,velocity_1h:7,failed_attempts:3})">POST /api/fraud/analyze</button>
+<button onclick="call('GET','/api/admin/audit')">GET /api/admin/audit</button>
+<button class="alt" onclick="call('GET','/api/recommendations',null,'none')">No token</button>
+<button class="alt" onclick="call('GET','/api/recommendations',null,'bad')">Invalid token</button>
+<div>Status: <span id="status">-</span></div><pre id="resp"></pre></div>
+
+<script>
+let TOKEN=null;
+const $=id=>document.getElementById(id);
+async function profile(){
+  const r=await fetch('/auth/me'); const d=await r.json();
+  if(!d.authenticated){$('profile').textContent='Not authenticated (HTTP '+r.status+')';return;}
+  const p=d.profile;
+  $('profile').innerHTML=(p.picture?'<img class="av" src="'+p.picture+'">':'')+
+   '<b>'+(p.name||'')+'</b> &lt;'+(p.email||'no public email')+'&gt; via <b>'+d.provider+'</b>'+
+   '<pre>'+JSON.stringify(d,null,2)+'</pre>';
+}
+async function getLocal(){const r=await fetch('/auth/token',{method:'POST'});const d=await r.json();
+  if(r.ok){TOKEN=d.access_token;$('token').textContent='LOCAL JWT:\n'+TOKEN;}else $('token').textContent=JSON.stringify(d);}
+async function getAuth0(){const r=await fetch('/auth/auth0/token');const d=await r.json();
+  if(r.ok){TOKEN=d.access_token;$('token').textContent='AUTH0 ACCESS TOKEN:\n'+TOKEN;}else $('token').textContent=JSON.stringify(d);}
+async function inspect(){if(!TOKEN)return;const r=await fetch('/auth/inspect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:TOKEN})});
+  $('inspect').textContent=JSON.stringify(await r.json(),null,2);}
+async function call(m,u,body,mode){
+  const h={'Content-Type':'application/json'};
+  if(mode==='bad')h.Authorization='Bearer not.a.valid-token'; else if(mode!=='none'&&TOKEN)h.Authorization='Bearer '+TOKEN;
+  const r=await fetch(u,{method:m,headers:h,body:body?JSON.stringify(body):undefined});
+  $('status').innerHTML='<span class="s'+r.status+'">'+m+' '+u+' -> HTTP '+r.status+'</span>';
+  $('resp').textContent=JSON.stringify(await r.json(),null,2);}
+profile();
+</script></body></html>
