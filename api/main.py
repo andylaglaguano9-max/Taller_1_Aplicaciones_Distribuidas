@@ -1,5 +1,5 @@
 """FinGuard AI - FastAPI gateway providing authentication + protected API.
-Run:  uvicorn api.main:app --reload --port 8000
+Run:  uvicorn api.main:app --reload --port 8001
 The original Streamlit dashboard (app.py) is untouched."""
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
